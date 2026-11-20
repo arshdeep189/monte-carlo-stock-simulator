@@ -3,6 +3,8 @@ from datetime import date, datetime
 from pathlib import Path
 from urllib.parse import quote
 
+import pandas as pd
+
 import requests
 from dotenv import load_dotenv
 
@@ -102,6 +104,32 @@ INSTRUMENTS = {
     "TCS": "NSE_EQ|INE467B01029",
     "RELIANCE": "NSE_EQ|INE002A01018",
 }
+
+def load_csv_history(uploaded_file):
+    """Read one stock's daily INR closes and sort them oldest first."""
+    frame = pd.read_csv(uploaded_file, encoding="utf-8-sig")
+    frame.columns = frame.columns.str.strip().str.lower()
+
+    if not {"date", "close"}.issubset(frame.columns):
+        raise ValueError("The CSV needs Date and Close columns.")
+
+    dates = pd.to_datetime(frame["date"], format="%Y-%m-%d", errors="coerce")
+    closes = pd.to_numeric(frame["close"], errors="coerce")
+
+    if dates.isna().any():
+        raise ValueError("Every row needs a valid date in YYYY-MM-DD format.")
+    if dates.duplicated().any():
+        raise ValueError("The CSV contains duplicate dates. Use one close per day.")
+    if closes.isna().any() or not np.isfinite(closes).all() or (closes <= 0).any():
+        raise ValueError("Every closing price must be a finite number greater than zero.")
+    if len(frame) < 3:
+        raise ValueError("Include at least three daily closes to estimate volatility.")
+
+    history = pd.DataFrame({"date": dates, "close": closes}).sort_values("date")
+    first_day = history["date"].iloc[0].date().isoformat()
+    last_day = history["date"].iloc[-1].date().isoformat()
+
+    return history["close"].tolist(), first_day, last_day
 
 
 if __name__ == "__main__":

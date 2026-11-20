@@ -11,6 +11,9 @@ from simulation import calculate_log_returns, estimate_parameters
 import numpy as np
 from simulation import calculate_log_returns, estimate_parameters, simulate_price_paths
 
+import matplotlib.pyplot as plt
+from charts import plot_simulation
+
 def fetch_daily_candles(instrument_key, from_date, to_date):
     """Fetch daily candles. Dates must use YYYY-MM-DD format."""
     start = date.fromisoformat(from_date)
@@ -95,16 +98,30 @@ def extract_closing_prices(candles):
 
     return [closes_by_date[day] for day in sorted(closes_by_date)]
 
+INSTRUMENTS = {
+    "TCS": "NSE_EQ|INE467B01029",
+    "RELIANCE": "NSE_EQ|INE002A01018",
+}
+
 
 if __name__ == "__main__":
     try:
+        symbol = input("Enter NSE symbol (TCS or RELIANCE) [TCS]: ").strip().upper()
+        symbol = symbol or "TCS"
+
+        if symbol not in INSTRUMENTS:
+            raise ValueError(f"Unknown symbol '{symbol}'. Choose TCS or RELIANCE.")
+
+        from_date = "2024-02-01"
+        to_date = "2025-01-31"
+
         candles = fetch_daily_candles(
-            instrument_key="NSE_EQ|INE467B01029",
-            from_date="2025-01-01",
-            to_date="2025-01-31",
+            instrument_key=INSTRUMENTS[symbol],
+            from_date=from_date,
+            to_date=to_date,
         )
 
-        print("Successfully fetched TCS daily candles.")
+        print(f"Successfully fetched {symbol} daily candles.")
         print("Number of candles:", len(candles))
         print("First timestamp:", candles[0][0])
         print("Last timestamp:", candles[-1][0])
@@ -119,7 +136,8 @@ if __name__ == "__main__":
         log_returns = calculate_log_returns(prices)
         mean, volatility = estimate_parameters(log_returns)
 
-        print("\nTCS | January 2025")
+        print(f"\n{symbol} | Historical closes from {from_date} to {to_date}")
+        # print("\nTCS | January 2025")
         print(f"Daily closes: {len(prices)}")
         print(f"Log returns: {len(log_returns)}")
         print(f"First log return: {log_returns[0]:.6%}")
@@ -140,11 +158,17 @@ if __name__ == "__main__":
         p5, median, p95 = np.percentile(final_prices, [5, 50, 95])
         loss_fraction = np.mean(final_prices < start_price)
 
-        print("\nTCS | 10 trading days after January 31, 2025")
+        print(f"\n{symbol} | {paths.shape[0] - 1} trading days after {to_date}")
         print(f"Starting price: INR {start_price:,.2f}")
         print(f"Median final price: INR {median:,.2f}")
         print(f"Middle 90% of final prices: INR {p5:,.2f} to INR {p95:,.2f}")
         print(f"Paths finishing below the starting price: {loss_fraction:.2%}")
+
+        plot_simulation(
+            paths,
+            title=f"{symbol} | {paths.shape[0] - 1} trading days ahead | History: {from_date} to {to_date}",
+        )
+        plt.show()
 
     except (ValueError, RuntimeError) as error:
         print(f"Data request failed: {error}")

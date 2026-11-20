@@ -8,7 +8,7 @@ from simulation import (
 )
 
 
-def plot_simulation(paths):
+def plot_simulation(paths, title="Monte Carlo simulation — illustrative data"):
     """Create path and final-price charts from a simulation array."""
     days = np.arange(paths.shape[0])
     start_price = paths[0, 0]
@@ -63,7 +63,7 @@ def plot_simulation(paths):
     axes[1].set_ylabel("Number of paths")
     axes[1].legend(fontsize=8)
 
-    fig.suptitle("Monte Carlo simulation — illustrative data")
+    fig.suptitle(title)
     fig.tight_layout()
 
     return fig

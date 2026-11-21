@@ -2,6 +2,8 @@ import matplotlib.pyplot as plt
 import numpy as np
 import streamlit as st
 
+from io import BytesIO
+
 from datetime import date, datetime, timedelta, timezone
 from dateutil.relativedelta import relativedelta
 
@@ -20,7 +22,10 @@ def load_history(instrument_key, from_date, to_date):
 st.set_page_config(page_title="Monte Carlo Stock Simulator", layout="wide")
 st.title("Monte Carlo Stock Simulator")
 
-source = st.sidebar.radio("Price data source", ["Upstox", "Upload CSV"])
+source = st.sidebar.radio(
+    "Price data source",
+    ["Sample data", "Upstox", "Upload CSV"],
+)
 days = st.sidebar.selectbox("Future trading days", [10, 30, 60])
 simulations = st.sidebar.selectbox("Number of paths", [1_000, 5_000, 10_000], index=2)
 
@@ -54,7 +59,18 @@ try:
         prices, first_day, last_day = load_history(
             INSTRUMENTS[symbol], start.isoformat(), as_of.isoformat()
         )
-
+    elif source == "Sample data":
+        symbol = "Sample stock"
+        sample_csv = BytesIO(
+            b"date,close\n"
+            b"2025-01-06,100\n"
+            b"2025-01-07,102\n"
+            b"2025-01-08,101\n"
+            b"2025-01-09,103\n"
+            b"2025-01-10,102\n"
+        )
+        prices, first_day, last_day = load_csv_history(sample_csv)
+        st.caption("Demo using five illustrative daily closing prices.")
     else:
         uploaded_file = st.sidebar.file_uploader(
             "Upload daily closes for one stock (INR)", type=["csv"]
